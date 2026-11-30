@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Resident Dashboard — SDMS</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<div id="appShell"></div>
+<script src="../assets/js/sdms-store.js"></script>
+<script src="../assets/js/ui.js"></script>
+<script>
+  (function () {
+    const shell = SDMSUI.mountShell({
+      title: 'Resident Dashboard',
+      subtitle: 'Your flat overview, pending dues, bookings, and community updates.',
+      activePage: 'dashboard',
+      role: 'user'
+    });
+    if (!shell) return;
+
+    const data = SDMSStore.getResidentDashboard(shell.session.userid);
+    const { esc, fmtMoney } = SDMSUI;
+
+    if (!data.resident) {
+      shell.content.innerHTML = `
+        <div class="alert alert-info">
+          Your user account is active, but an Admin has not yet assigned your profile to a flat in the <code>residents</code> table. Please contact Society Admin.
+        </div>
+      `;
+      return;
+    }
+
+    const { resident, dueTotal, bookingCount, complaintCount, events, logs } = data;
+
+    shell.content.innerHTML = `
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">My Residence</div>
+          <div class="stat-value">Flat ${esc(resident.flat_number)}</div>
+          <div class="stat-foot">${esc(resident.building_name + ' • ' + resident.society_name)}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Pending Dues</div>
+          <div class="stat-value" style="color:${dueTotal > 0 ? 'var(--warning)' : 'var(--success)'};">${fmtMoney(dueTotal)}</div>
+          <div class="stat-foot"><a href="payments.html">Pay or view invoices &rarr;</a></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Active Bookings</div>
+          <div class="stat-value">${bookingCount}</div>
+          <div class="stat-foot"><a href="bookings.html">Book a facility &rarr;</a></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Open Complaints</div>
+          <div class="stat-value">${complaintCount}</div>
+          <div class="stat-foot"><a href="complaints.html">Submit a complaint &rarr;</a></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Upcoming Events in ${esc(resident.society_name)}</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Event</th><th>Date</th></tr></thead>
+              <tbody>
+                ${events.length ? events.map(ev => `
+                  <tr>
+                    <td><strong>${esc(ev.event_name)}</strong></td>
+                    <td><span class="badge badge-neutral">${esc(ev.event_date)}</span></td>
+                  </tr>
+                `).join('') : '<tr><td colspan="2" style="color:var(--text-muted);">No events scheduled.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><span class="card-title">My Recent Gate Security Logs</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Entry Time</th><th>Exit Time</th></tr></thead>
+              <tbody>
+                ${logs.length ? logs.map(l => `
+                  <tr>
+                    <td>${esc(l.entry_time)}</td>
+                    <td>${l.exit_time ? esc(l.exit_time) : '<span class="badge badge-warning">Inside</span>'}</td>
+                  </tr>
+                `).join('') : '<tr><td colspan="2" style="color:var(--text-muted);">No gate entries recorded yet.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    `;
+  })();
+</script>
+</body>
+</html>

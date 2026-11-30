@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SDMS — Society Database Management System</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <nav class="hero-nav">
+    <div class="brand">
+      <div class="brand-icon">S</div>
+      <span>SDMS</span>
+    </div>
+    <div style="display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap;">
+      <a href="login.html" class="btn btn-secondary btn-sm">Sign In</a>
+      <a href="register.html" class="btn btn-primary btn-sm">Resident Register</a>
+    </div>
+  </nav>
+
+  <section class="hero-section">
+    <div>
+      <div class="hero-pill">CSE311L Database Systems Lab &bull; Live Web UI</div>
+      <h1 class="hero-title">Smart <span>Society &amp; Resident</span> Management Platform</h1>
+      <p class="hero-sub">
+        A unified interface for managing multi-society properties, resident flat assignments,
+        billing &amp; payment transactions, amenity bookings, complaints, events, building staff, and gate security logs.
+      </p>
+      <div class="hero-actions">
+        <button id="demoAdminBtn" type="button" class="btn btn-primary">Explore Admin Panel</button>
+        <button id="demoResidentBtn" type="button" class="btn btn-secondary">Explore Resident Panel</button>
+        <a href="login.html" class="btn btn-secondary">Sign In Page</a>
+      </div>
+      <p style="margin-top:0.9rem;font-size:0.82rem;color:var(--text-muted);">
+        Demo credentials &mdash; Admin: <code>admin</code> / <code>mahtab07</code> &bull; Resident: <code>user1</code> / <code>user2</code> &bull; Password: <code>password</code>
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Live System Snapshot</span>
+        <span class="badge badge-success">Interactive Demo</span>
+      </div>
+      <div class="stats-grid" style="grid-template-columns:repeat(2,1fr);margin-bottom:1rem;">
+        <div class="stat-card" style="padding:0.95rem;">
+          <div class="stat-label">Societies</div>
+          <div class="stat-value" id="snapSocieties">-</div>
+          <div class="stat-foot" id="snapFlats">-</div>
+        </div>
+        <div class="stat-card" style="padding:0.95rem;">
+          <div class="stat-label">Active Residents</div>
+          <div class="stat-value" id="snapResidents">-</div>
+          <div class="stat-foot" id="snapInside">-</div>
+        </div>
+        <div class="stat-card" style="padding:0.95rem;">
+          <div class="stat-label">Collected Revenue</div>
+          <div class="stat-value" style="color:var(--success);font-size:1.35rem;" id="snapRevenue">-</div>
+          <div class="stat-foot" id="snapPending">-</div>
+        </div>
+        <div class="stat-card" style="padding:0.95rem;">
+          <div class="stat-label">Pending Requests</div>
+          <div class="stat-value" style="color:var(--warning);" id="snapRequests">-</div>
+          <div class="stat-foot">Bookings &amp; Complaints</div>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.82rem;color:var(--text-muted);border-top:1px solid var(--border);padding-top:0.85rem;">
+        <span>Powered by <code>sdms.sql</code> relational schema</span>
+        <a href="otp_reset.html">OTP Password Reset &rarr;</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="feature-grid">
+    <div class="card">
+      <div class="card-title" style="margin-bottom:0.45rem;">3-Tier Property Hierarchy</div>
+      <p style="font-size:0.88rem;color:var(--text-muted);">Manage Societies, Buildings, and Flats with real-time resident occupancy tracking.</p>
+    </div>
+    <div class="card">
+      <div class="card-title" style="margin-bottom:0.45rem;">Billing &amp; Transactions</div>
+      <p style="font-size:0.88rem;color:var(--text-muted);">Issue single or broadcast invoices and settle bills via bKash, Nagad, Card, Cash, or Bank Transfer.</p>
+    </div>
+    <div class="card">
+      <div class="card-title" style="margin-bottom:0.45rem;">Conflict-Free Bookings</div>
+      <p style="font-size:0.88rem;color:var(--text-muted);">Reserve society amenities with automatic date conflict detection and admin approval workflows.</p>
+    </div>
+    <div class="card">
+      <div class="card-title" style="margin-bottom:0.45rem;">Gate Security &amp; Complaints</div>
+      <p style="font-size:0.88rem;color:var(--text-muted);">Track live resident gate entry/exit timestamps, emergency contacts, notifications, and complaint resolution.</p>
+    </div>
+  </section>
+
+  <script src="assets/js/sdms-store.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script>
+    (function () {
+      const prop = SDMSStore.getPropertiesData();
+      const dash = SDMSStore.getAdminDashboard();
+      document.getElementById('snapSocieties').textContent = prop.societies.length;
+      document.getElementById('snapFlats').textContent = `${prop.buildings.length} buildings • ${prop.flats.length} flats`;
+      document.getElementById('snapResidents').textContent = dash.stats.residents;
+      document.getElementById('snapInside').textContent = `${dash.stats.inside_now} inside gate now`;
+      document.getElementById('snapRevenue').textContent = SDMSUI.fmtMoney(dash.stats.collected_amount);
+      document.getElementById('snapPending').textContent = `Pending: ${SDMSUI.fmtMoney(dash.stats.pending_amount)}`;
+      document.getElementById('snapRequests').textContent = dash.stats.pending_bookings + dash.stats.open_complaints;
+
+      document.getElementById('demoAdminBtn').addEventListener('click', () => {
+        SDMSStore.quickLogin('admin');
+        window.location.href = 'admin/dashboard.html';
+      });
+      document.getElementById('demoResidentBtn').addEventListener('click', () => {
+        SDMSStore.quickLogin('user1');
+        window.location.href = 'resident/dashboard.html';
+      });
+    })();
+  </script>
+</body>
+</html>

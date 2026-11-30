@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OTP Password Reset — SDMS</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<div class="auth-wrap">
+  <div class="card auth-card">
+    <div class="brand" style="margin-bottom:1.25rem;">
+      <div class="brand-icon">O</div>
+      <span>OTP Verification</span>
+    </div>
+
+    <div id="alertBox"></div>
+
+    <form id="otpRequestForm">
+      <div class="form-group">
+        <label>Step 1: Username or Email</label>
+        <input type="text" id="reqIdentifier" required placeholder="e.g. user1">
+      </div>
+      <button type="submit" class="btn btn-secondary" style="width:100%;margin-bottom:1.25rem;">Generate 6-Digit OTP</button>
+    </form>
+
+    <form id="otpVerifyForm" style="border-top:1px solid var(--border);padding-top:1rem;">
+      <div class="form-group">
+        <label>Username or Email</label>
+        <input type="text" id="verIdentifier" required placeholder="e.g. user1">
+      </div>
+      <div class="form-group">
+        <label>Step 2: 6-Digit OTP Code</label>
+        <input type="text" id="otpCode" maxlength="6" required placeholder="123456">
+      </div>
+      <div class="form-group">
+        <label>New Password</label>
+        <input type="password" id="newPassword" required placeholder="Min 4 characters">
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;">Verify OTP &amp; Reset Password</button>
+    </form>
+
+    <div style="margin-top:1rem;font-size:0.86rem;"><a href="login.html">&larr; Back to Sign In</a></div>
+  </div>
+</div>
+
+<script src="assets/js/sdms-store.js"></script>
+<script src="assets/js/ui.js"></script>
+<script>
+  (function () {
+    const alertBox = document.getElementById('alertBox');
+
+    document.getElementById('otpRequestForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const idVal = document.getElementById('reqIdentifier').value;
+      const res = SDMSStore.requestOtp(idVal);
+      if (res.ok) {
+        document.getElementById('verIdentifier').value = idVal;
+        alertBox.innerHTML = `<div class="alert alert-info">OTP generated for ${SDMSUI.esc(res.username)}: <strong>${SDMSUI.esc(res.code)}</strong> (valid for 15 minutes — shown on screen for demo).</div>`;
+      } else {
+        alertBox.innerHTML = `<div class="alert alert-danger">${SDMSUI.esc(res.error)}</div>`;
+      }
+    });
+
+    document.getElementById('otpVerifyForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const res = SDMSStore.verifyOtp(
+        document.getElementById('verIdentifier').value,
+        document.getElementById('otpCode').value,
+        document.getElementById('newPassword').value
+      );
+      if (res.ok) {
+        window.location.href = 'login.html';
+      } else {
+        alertBox.innerHTML = `<div class="alert alert-danger">${SDMSUI.esc(res.error)}</div>`;
+      }
+    });
+  })();
+</script>
+</body>
+</html>

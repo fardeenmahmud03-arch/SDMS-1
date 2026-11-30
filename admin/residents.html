@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Residents &amp; User Roles — SDMS</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<div id="appShell"></div>
+<script src="../assets/js/sdms-store.js"></script>
+<script src="../assets/js/ui.js"></script>
+<script>
+  (function render() {
+    const shell = SDMSUI.mountShell({
+      title: 'Residents & User Roles',
+      subtitle: 'Assign user accounts to flats and manage admin/user roles.',
+      activePage: 'residents',
+      role: 'admin'
+    });
+    if (!shell) return;
+
+    const { users, flats } = SDMSStore.getAccountsAndResidents();
+    const { esc, badgeClass } = SDMSUI;
+
+    shell.content.innerHTML = `
+      <div class="card" style="margin-bottom:1.5rem;">
+        <div class="card-header"><span class="card-title">Assign or Update Resident Flat</span></div>
+        <form id="assignForm">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>User Account</label>
+              <select id="assignUserId" required>
+                ${users.map(u => `<option value="${u.userid}">#${u.userid} — ${esc(u.username)} (${esc(u.name || 'No name')})</option>`).join('')}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Flat</label>
+              <select id="assignFlatId" required>
+                ${flats.map(f => `<option value="${f.flat_id}">${esc(f.society_name + ' / ' + f.building_name + ' / ' + f.flat_number)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Resident Full Name</label>
+              <input type="text" id="assignName" required placeholder="Resident Name">
+            </div>
+            <div class="form-group">
+              <label>Contact</label>
+              <input type="text" id="assignContact" placeholder="017XXXXXXXX">
+            </div>
+            <div class="form-group">
+              <label>Email</label>
+              <input type="email" id="assignEmail" placeholder="resident@example.com">
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">Save Resident Assignment</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">All Accounts &amp; Residents (${users.length})</span>
+          <input type="text" data-table-search="#resTable" placeholder="Search users/residents..." style="max-width:250px;">
+        </div>
+        <div class="table-wrap">
+          <table id="resTable">
+            <thead><tr><th>User ID</th><th>Username</th><th>Name</th><th>Flat / Building</th><th>Contact</th><th>Role</th><th>Change Role</th></tr></thead>
+            <tbody>
+              ${users.map(u => `
+                <tr>
+                  <td>#${u.userid}</td>
+                  <td><strong>${esc(u.username)}</strong></td>
+                  <td>${esc(u.name || '-')}</td>
+                  <td>
+                    ${u.flat_number
+                      ? `<strong>${esc(u.flat_number)}</strong> (${esc(u.building_name + ', ' + u.society_name)})`
+                      : '<span class="badge badge-neutral">Not Assigned</span>'}
+                  </td>
+                  <td>${esc(u.contact || '-')}</td>
+                  <td><span class="badge ${badgeClass(u.role)}">${esc(u.role)}</span></td>
+                  <td>
+                    <button class="btn btn-secondary btn-sm" type="button" data-toggle-user="${u.userid}" data-next-role="${u.role === 'admin' ? 'user' : 'admin'}">
+                      Make ${u.role === 'admin' ? 'User' : 'Admin'}
+                    </button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    SDMSUI.bindTableSearch();
+
+    document.getElementById('assignForm').addEventListener('submit', e => {
+      e.preventDefault();
+      SDMSStore.assignResident({
+        userid: document.getElementById('assignUserId').value,
+        flatId: document.getElementById('assignFlatId').value,
+        name: document.getElementById('assignName').value,
+        contact: document.getElementById('assignContact').value,
+        email: document.getElementById('assignEmail').value
+      });
+      render();
+    });
+
+    shell.content.querySelectorAll('[data-toggle-user]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        SDMSStore.toggleUserRole(btn.dataset.toggleUser, btn.dataset.nextRole);
+        render();
+      });
+    });
+  })();
+</script>
+</body>
+</html>

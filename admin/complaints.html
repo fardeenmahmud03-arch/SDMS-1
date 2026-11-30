@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Resident Complaints — SDMS</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<div id="appShell"></div>
+<script src="../assets/js/sdms-store.js"></script>
+<script src="../assets/js/ui.js"></script>
+<script>
+  (function render() {
+    const shell = SDMSUI.mountShell({
+      title: 'Resident Complaints',
+      subtitle: 'Review and resolve maintenance and neighborhood complaints.',
+      activePage: 'complaints',
+      role: 'admin'
+    });
+    if (!shell) return;
+
+    const complaints = SDMSStore.getAdminComplaints();
+    const { esc, badgeClass } = SDMSUI;
+
+    shell.content.innerHTML = `
+      <div class="card">
+        <div class="card-header"><span class="card-title">All Logged Complaints (${complaints.length})</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Resident &amp; Flat</th><th>Details</th><th>Date Logged</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+              ${complaints.map(c => `
+                <tr>
+                  <td>#${c.complaint_id}</td>
+                  <td><strong>${esc(c.resident_name)}</strong><br><small style="color:var(--text-muted);">${esc(c.building_name + ' • Flat ' + c.flat_number)}</small></td>
+                  <td>${esc(c.complaint_details)}</td>
+                  <td>${esc(c.date_logged)}</td>
+                  <td><span class="badge ${badgeClass(c.status)}">${esc(c.status)}</span></td>
+                  <td>
+                    ${c.status === 'Pending'
+                      ? `<button class="btn btn-success btn-sm" type="button" data-resolve-id="${c.complaint_id}">Mark Resolved</button>`
+                      : '<span style="color:var(--text-muted);font-size:0.82rem;">Completed</span>'}
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    shell.content.querySelectorAll('[data-resolve-id]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        SDMSStore.resolveComplaint(btn.dataset.resolveId);
+        render();
+      });
+    });
+  })();
+</script>
+</body>
+</html>

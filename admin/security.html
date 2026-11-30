@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Security Gate Logs — SDMS</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<div id="appShell"></div>
+<script src="../assets/js/sdms-store.js"></script>
+<script src="../assets/js/ui.js"></script>
+<script>
+  (function render() {
+    const shell = SDMSUI.mountShell({
+      title: 'Security Gate Logs',
+      subtitle: 'Track resident entry and exit timestamps at the society gate.',
+      activePage: 'security',
+      role: 'admin'
+    });
+    if (!shell) return;
+
+    const { residents, logs } = SDMSStore.getSecurityData();
+    const { esc } = SDMSUI;
+
+    shell.content.innerHTML = `
+      <div class="card" style="margin-bottom:1.5rem;">
+        <div class="card-header"><span class="card-title">Record Resident Gate Entry</span></div>
+        <form id="entryForm" style="display:flex;gap:0.85rem;flex-wrap:wrap;align-items:end;">
+          <div style="flex:1;min-width:240px;">
+            <label style="display:block;font-size:0.83rem;color:var(--text-muted);margin-bottom:0.35rem;">Resident</label>
+            <select id="secResidentId" required>
+              ${residents.map(r => `<option value="${r.resident_id}">${esc(r.name + ' — Flat ' + r.flat_number)}</option>`).join('')}
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary">Log Entry Now</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-title">Entry / Exit History (${logs.length})</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Log ID</th><th>Resident</th><th>Flat / Building</th><th>Entry Time</th><th>Exit Time</th><th>Action</th></tr></thead>
+            <tbody>
+              ${logs.map(l => `
+                <tr>
+                  <td>#${l.log_id}</td>
+                  <td><strong>${esc(l.resident_name)}</strong></td>
+                  <td>${esc(l.flat_number + ' (' + l.building_name + ')')}</td>
+                  <td>${esc(l.entry_time)}</td>
+                  <td>${l.exit_time ? esc(l.exit_time) : '<span class="badge badge-warning">Inside Premises</span>'}</td>
+                  <td>
+                    ${!l.exit_time
+                      ? `<button class="btn btn-success btn-sm" type="button" data-exit-id="${l.log_id}">Mark Exit</button>`
+                      : '<span style="color:var(--text-muted);font-size:0.82rem;">Logged Out</span>'}
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('entryForm').addEventListener('submit', e => {
+      e.preventDefault();
+      SDMSStore.logGateEntry(document.getElementById('secResidentId').value);
+      render();
+    });
+
+    shell.content.querySelectorAll('[data-exit-id]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        SDMSStore.logGateExit(btn.dataset.exitId);
+        render();
+      });
+    });
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard — SDMS</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<div id="appShell"></div>
+<script src="../assets/js/sdms-store.js"></script>
+<script src="../assets/js/ui.js"></script>
+<script>
+  (function () {
+    const shell = SDMSUI.mountShell({
+      title: 'Admin Dashboard',
+      subtitle: 'Complete overview of societies, finances, bookings, and security.',
+      activePage: 'dashboard',
+      role: 'admin'
+    });
+    if (!shell) return;
+
+    const { stats, recentPayments, recentBookings } = SDMSStore.getAdminDashboard();
+    const { esc, badgeClass, fmtMoney } = SDMSUI;
+
+    shell.content.innerHTML = `
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Active Residents</div>
+          <div class="stat-value">${stats.residents}</div>
+          <div class="stat-foot">Across ${stats.flats} registered flats</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Collected Revenue</div>
+          <div class="stat-value" style="color:var(--success);">${fmtMoney(stats.collected_amount)}</div>
+          <div class="stat-foot">Pending: ${fmtMoney(stats.pending_amount)}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Pending Bookings</div>
+          <div class="stat-value" style="color:var(--warning);">${stats.pending_bookings}</div>
+          <div class="stat-foot"><a href="bookings.html">Review requests &rarr;</a></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Open Complaints</div>
+          <div class="stat-value" style="color:var(--danger);">${stats.open_complaints}</div>
+          <div class="stat-foot"><a href="complaints.html">Resolve issues &rarr;</a></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Residents Inside Gate</div>
+          <div class="stat-value">${stats.inside_now}</div>
+          <div class="stat-foot"><a href="security.html">Open security logs &rarr;</a></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Recent Invoices &amp; Payments</span>
+            <a href="payments.html" class="btn btn-secondary btn-sm">Manage All</a>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Resident</th><th>Flat</th><th>Title</th><th>Amount</th><th>Status</th></tr></thead>
+              <tbody>
+                ${recentPayments.map(p => `
+                  <tr>
+                    <td>${esc(p.resident_name)}</td>
+                    <td>${esc(p.flat_number)}</td>
+                    <td>${esc(p.payment_name)}</td>
+                    <td>${fmtMoney(p.amount)}</td>
+                    <td><span class="badge ${badgeClass(p.status)}">${esc(p.status)}</span></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Recent Facility Bookings</span>
+            <a href="bookings.html" class="btn btn-secondary btn-sm">Manage All</a>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Resident</th><th>Facility</th><th>Date</th><th>Status</th></tr></thead>
+              <tbody>
+                ${recentBookings.map(b => `
+                  <tr>
+                    <td>${esc(b.resident_name)}</td>
+                    <td>${esc(b.facility_name)}</td>
+                    <td>${esc(b.booking_date)}</td>
+                    <td><span class="badge ${badgeClass(b.status)}">${esc(b.status)}</span></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    `;
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Societies, Buildings &amp; Flats — SDMS</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<div id="appShell"></div>
+<script src="../assets/js/sdms-store.js"></script>
+<script src="../assets/js/ui.js"></script>
+<script>
+  (function render() {
+    const shell = SDMSUI.mountShell({
+      title: 'Societies, Buildings & Flats',
+      subtitle: 'Manage the 3-tier property hierarchy (Society → Building → Flat).',
+      activePage: 'properties',
+      role: 'admin'
+    });
+    if (!shell) return;
+
+    const { societies, buildings, flats } = SDMSStore.getPropertiesData();
+    const { esc } = SDMSUI;
+
+    shell.content.innerHTML = `
+      <div class="grid-2" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Add Society</span></div>
+          <form id="addSocietyForm">
+            <div class="form-group">
+              <label>Society Name</label>
+              <input type="text" id="socName" required placeholder="e.g. Uttara Model Society">
+            </div>
+            <button class="btn btn-primary" type="submit">Add Society</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><span class="card-title">Add Building</span></div>
+          <form id="addBuildingForm">
+            <div class="form-group">
+              <label>Society</label>
+              <select id="bldSocId" required>
+                ${societies.map(s => `<option value="${s.society_id}">${esc(s.society_name)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Building Name</label>
+              <input type="text" id="bldName" required placeholder="e.g. Building H">
+            </div>
+            <button class="btn btn-primary" type="submit">Add Building</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><span class="card-title">Add Flat</span></div>
+          <form id="addFlatForm">
+            <div class="form-group">
+              <label>Building</label>
+              <select id="flatBldId" required>
+                ${buildings.map(b => `<option value="${b.building_id}">${esc(b.society_name + ' — ' + b.building_name)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Flat Number</label>
+              <input type="text" id="flatNumber" required placeholder="e.g. H1">
+            </div>
+            <button class="btn btn-primary" type="submit">Add Flat</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">All Flats Directory (${flats.length})</span>
+          <input type="text" data-table-search="#flatsTable" placeholder="Filter flats..." style="max-width:240px;">
+        </div>
+        <div class="table-wrap">
+          <table id="flatsTable">
+            <thead><tr><th>ID</th><th>Society</th><th>Building</th><th>Flat No.</th><th>Assigned Residents</th></tr></thead>
+            <tbody>
+              ${flats.map(f => `
+                <tr>
+                  <td>#${f.flat_id}</td>
+                  <td>${esc(f.society_name)}</td>
+                  <td>${esc(f.building_name)}</td>
+                  <td><strong>${esc(f.flat_number)}</strong></td>
+                  <td><span class="badge badge-neutral">${f.resident_count} resident(s)</span></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    SDMSUI.bindTableSearch();
+
+    document.getElementById('addSocietyForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const res = SDMSStore.addSociety(document.getElementById('socName').value);
+      if (!res.ok) SDMSStore.setFlash('danger', res.error);
+      render();
+    });
+    document.getElementById('addBuildingForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const res = SDMSStore.addBuilding(document.getElementById('bldSocId').value, document.getElementById('bldName').value);
+      if (!res.ok) SDMSStore.setFlash('danger', res.error);
+      render();
+    });
+    document.getElementById('addFlatForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const res = SDMSStore.addFlat(document.getElementById('flatBldId').value, document.getElementById('flatNumber').value);
+      if (!res.ok) SDMSStore.setFlash('danger', res.error);
+      render();
+    });
+  })();
+</script>
+</body>
+</html>

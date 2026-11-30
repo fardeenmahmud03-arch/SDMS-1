@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Complaints — SDMS</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<div id="appShell"></div>
+<script src="../assets/js/sdms-store.js"></script>
+<script src="../assets/js/ui.js"></script>
+<script>
+  (function render() {
+    const shell = SDMSUI.mountShell({
+      title: 'My Complaints',
+      subtitle: 'Report maintenance issues or neighborhood concerns.',
+      activePage: 'complaints',
+      role: 'user'
+    });
+    if (!shell) return;
+
+    const { complaints } = SDMSStore.getResidentComplaints(shell.session.userid);
+    const { esc, badgeClass } = SDMSUI;
+
+    shell.content.innerHTML = `
+      <div class="card" style="margin-bottom:1.5rem;">
+        <div class="card-header"><span class="card-title">Log a New Complaint</span></div>
+        <form id="complaintForm">
+          <div class="form-group">
+            <label>Describe the issue</label>
+            <textarea id="complaintDetails" rows="3" required placeholder="e.g. Elevator light flickering on 4th floor..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary">Submit Complaint</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-title">My Complaint History</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Details</th><th>Date Logged</th><th>Status</th></tr></thead>
+            <tbody>
+              ${complaints.length ? complaints.map(c => `
+                <tr>
+                  <td>#${c.complaint_id}</td>
+                  <td>${esc(c.complaint_details)}</td>
+                  <td>${esc(c.date_logged)}</td>
+                  <td><span class="badge ${badgeClass(c.status)}">${esc(c.status)}</span></td>
+                </tr>
+              `).join('') : '<tr><td colspan="4" style="color:var(--text-muted);">No complaints logged yet.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('complaintForm').addEventListener('submit', e => {
+      e.preventDefault();
+      SDMSStore.submitComplaint(shell.session.userid, document.getElementById('complaintDetails').value);
+      render();
+    });
+  })();
+</script>
+</body>
+</html>

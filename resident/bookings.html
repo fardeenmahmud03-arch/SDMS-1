@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Facility Bookings — SDMS</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<div id="appShell"></div>
+<script src="../assets/js/sdms-store.js"></script>
+<script src="../assets/js/ui.js"></script>
+<script>
+  (function render() {
+    const shell = SDMSUI.mountShell({
+      title: 'Facility Bookings',
+      subtitle: 'Reserve society amenities and track admin approval status.',
+      activePage: 'bookings',
+      role: 'user'
+    });
+    if (!shell) return;
+
+    const { facilities, myBookings } = SDMSStore.getResidentBookingsData(shell.session.userid);
+    const { esc, badgeClass } = SDMSUI;
+
+    shell.content.innerHTML = `
+      <div class="card" style="margin-bottom:1.5rem;">
+        <div class="card-header"><span class="card-title">Request a Facility Reservation</span></div>
+        <form id="bookForm">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Select Facility</label>
+              <select id="facId" required>
+                ${facilities.map(fc => `<option value="${fc.facility_id}">${esc(fc.facility_name)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Preferred Date</label>
+              <input type="date" id="bookDate" required min="${SDMSStore.todayStr()}" value="${SDMSStore.todayStr(3)}">
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">Submit Booking Request</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-title">My Booking History</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Booking #</th><th>Facility</th><th>Date</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+              ${myBookings.length ? myBookings.map(b => `
+                <tr>
+                  <td>#${b.booking_id}</td>
+                  <td><strong>${esc(b.facility_name)}</strong></td>
+                  <td>${esc(b.booking_date)}</td>
+                  <td><span class="badge ${badgeClass(b.status)}">${esc(b.status)}</span></td>
+                  <td>
+                    ${b.status === 'Pending'
+                      ? `<button class="btn btn-danger btn-sm" type="button" data-cancel-id="${b.booking_id}">Cancel</button>`
+                      : '<span style="color:var(--text-muted);font-size:0.82rem;">—</span>'}
+                  </td>
+                </tr>
+              `).join('') : '<tr><td colspan="5" style="color:var(--text-muted);">No bookings yet.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('bookForm').addEventListener('submit', e => {
+      e.preventDefault();
+      SDMSStore.requestBooking(
+        shell.session.userid,
+        document.getElementById('facId').value,
+        document.getElementById('bookDate').value
+      );
+      render();
+    });
+
+    shell.content.querySelectorAll('[data-cancel-id]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        SDMSStore.cancelResidentBooking(shell.session.userid, btn.dataset.cancelId);
+        render();
+      });
+    });
+  })();
+</script>
+</body>
+</html>

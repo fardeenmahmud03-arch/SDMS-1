@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In — SDMS</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<div class="auth-wrap">
+  <div class="card auth-card">
+    <div class="brand" style="margin-bottom:1.25rem;">
+      <div class="brand-icon">S</div>
+      <span>SDMS Sign In</span>
+    </div>
+
+    <div id="alertBox"></div>
+
+    <form id="loginForm">
+      <div class="form-group">
+        <label>Username or Email</label>
+        <input type="text" id="username" required placeholder="e.g. admin or user1">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="password" required placeholder="Enter password">
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;margin-top:0.35rem;">Sign In</button>
+    </form>
+
+    <div style="margin-top:1.15rem;padding-top:1rem;border-top:1px solid var(--border);font-size:0.82rem;color:var(--text-muted);">
+      <strong>Demo Credentials (Password: <code>password</code>):</strong><br>
+      Admin: <code>admin</code> (or <code>mahtab07</code>) &bull; Resident: <code>user1</code>, <code>user2</code>
+      <div style="display:flex;gap:0.45rem;flex-wrap:wrap;margin-top:0.6rem;">
+        <button type="button" class="btn btn-secondary btn-sm" data-quick="admin">Quick Admin</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-quick="mahtab07">mahtab07</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-quick="user1">Quick user1</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-quick="user2">Quick user2</button>
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;margin-top:1rem;font-size:0.86rem;">
+      <a href="register.html">Create Account</a>
+      <a href="otp_reset.html">Forgot Password (OTP)?</a>
+    </div>
+    <div style="margin-top:0.6rem;font-size:0.84rem;"><a href="index.html">&larr; Back to Home</a></div>
+  </div>
+</div>
+
+<script src="assets/js/sdms-store.js"></script>
+<script src="assets/js/ui.js"></script>
+<script>
+  (function () {
+    const existing = SDMSStore.getSession();
+    if (existing) {
+      window.location.href = existing.role === 'admin' ? 'admin/dashboard.html' : 'resident/dashboard.html';
+      return;
+    }
+
+    const alertBox = document.getElementById('alertBox');
+    const flash = SDMSStore.popFlash();
+    if (flash) alertBox.innerHTML = SDMSUI.renderFlashHtml(flash);
+
+    function redirectByRole(role) {
+      window.location.href = role === 'admin' ? 'admin/dashboard.html' : 'resident/dashboard.html';
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const res = SDMSStore.login(
+        document.getElementById('username').value,
+        document.getElementById('password').value
+      );
+      if (res.ok) {
+        redirectByRole(res.session.role);
+      } else {
+        alertBox.innerHTML = `<div class="alert alert-danger">${SDMSUI.esc(res.error)}</div>`;
+      }
+    });
+
+    document.querySelectorAll('[data-quick]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const res = SDMSStore.quickLogin(btn.dataset.quick);
+        if (res.ok) redirectByRole(res.session.role);
+      });
+    });
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Notifications &amp; Broadcasts — SDMS</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<div id="appShell"></div>
+<script src="../assets/js/sdms-store.js"></script>
+<script src="../assets/js/ui.js"></script>
+<script>
+  (function render() {
+    const shell = SDMSUI.mountShell({
+      title: 'Notifications & Broadcasts',
+      subtitle: 'View system alerts and send announcements to all residents.',
+      activePage: 'notifications',
+      role: 'admin'
+    });
+    if (!shell) return;
+
+    const notes = SDMSStore.getNotificationsForUser(shell.session.userid);
+    const { esc, badgeClass } = SDMSUI;
+
+    shell.content.innerHTML = `
+      <div class="card" style="margin-bottom:1.5rem;">
+        <div class="card-header"><span class="card-title">Send Broadcast Announcement</span></div>
+        <form id="broadcastForm" style="display:flex;gap:0.85rem;flex-wrap:wrap;">
+          <input type="text" id="broadcastMsg" required placeholder="Type announcement for all society users..." style="flex:1;min-width:260px;">
+          <button class="btn btn-primary" type="submit">Send Broadcast</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">My Admin Notifications (${notes.length})</span>
+          <button id="markAllReadBtn" class="btn btn-secondary btn-sm" type="button">Mark All Read</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Message</th><th>Timestamp</th><th>Status</th></tr></thead>
+            <tbody>
+              ${notes.length ? notes.map(n => `
+                <tr>
+                  <td>${esc(n.message)}</td>
+                  <td>${esc(n.created_at)}</td>
+                  <td><span class="badge ${badgeClass(n.status)}">${esc(n.status)}</span></td>
+                </tr>
+              `).join('') : '<tr><td colspan="3" style="color:var(--text-muted);">No notifications yet.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('broadcastForm').addEventListener('submit', e => {
+      e.preventDefault();
+      SDMSStore.broadcastNotification(document.getElementById('broadcastMsg').value);
+      render();
+    });
+    document.getElementById('markAllReadBtn').addEventListener('click', () => {
+      SDMSStore.markAllNotificationsRead(shell.session.userid);
+      render();
+    });
+  })();
+</script>
+</body>
+</html>

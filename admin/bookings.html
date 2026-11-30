@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Facilities &amp; Bookings — SDMS</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<div id="appShell"></div>
+<script src="../assets/js/sdms-store.js"></script>
+<script src="../assets/js/ui.js"></script>
+<script>
+  (function render() {
+    const shell = SDMSUI.mountShell({
+      title: 'Facilities & Bookings',
+      subtitle: 'Manage society amenities and approve or reject resident booking requests.',
+      activePage: 'bookings',
+      role: 'admin'
+    });
+    if (!shell) return;
+
+    const { facilities, bookings } = SDMSStore.getAdminBookingsData();
+    const { esc, badgeClass } = SDMSUI;
+
+    shell.content.innerHTML = `
+      <div class="grid-2" style="grid-template-columns:1fr 2fr;">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Add Facility</span></div>
+          <form id="facilityForm">
+            <div class="form-group">
+              <label>Facility Name</label>
+              <input type="text" id="facName" required placeholder="e.g. Indoor Badminton Court">
+            </div>
+            <button type="submit" class="btn btn-primary">Add Facility</button>
+          </form>
+          <div style="margin-top:1.25rem;border-top:1px solid var(--border);padding-top:1rem;">
+            <div style="font-size:0.8rem;color:var(--text-muted);font-weight:700;margin-bottom:0.5rem;">AVAILABLE FACILITIES</div>
+            <div style="display:flex;flex-wrap:wrap;gap:0.4rem;">
+              ${facilities.map(fc => `<span class="badge badge-neutral">${esc(fc.facility_name)}</span>`).join('')}
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><span class="card-title">Booking Requests (${bookings.length})</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>ID</th><th>Resident</th><th>Facility</th><th>Date</th><th>Status</th><th>Decision</th></tr></thead>
+              <tbody>
+                ${bookings.map(b => `
+                  <tr>
+                    <td>#${b.booking_id}</td>
+                    <td>${esc(b.resident_name)} (${esc(b.flat_number)})</td>
+                    <td><strong>${esc(b.facility_name)}</strong></td>
+                    <td>${esc(b.booking_date)}</td>
+                    <td><span class="badge ${badgeClass(b.status)}">${esc(b.status)}</span></td>
+                    <td>
+                      ${b.status === 'Pending'
+                        ? `<div style="display:inline-flex;gap:0.35rem;">
+                             <button class="btn btn-success btn-sm" type="button" data-bk-id="${b.booking_id}" data-bk-status="Accepted">Accept</button>
+                             <button class="btn btn-danger btn-sm" type="button" data-bk-id="${b.booking_id}" data-bk-status="Rejected">Reject</button>
+                           </div>`
+                        : '<span style="color:var(--text-muted);font-size:0.82rem;">Finalized</span>'}
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('facilityForm').addEventListener('submit', e => {
+      e.preventDefault();
+      SDMSStore.addFacility(document.getElementById('facName').value);
+      render();
+    });
+
+    shell.content.querySelectorAll('[data-bk-id]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        SDMSStore.updateBookingStatus(btn.dataset.bkId, btn.dataset.bkStatus);
+        render();
+      });
+    });
+  })();
+</script>
+</body>
+</html>

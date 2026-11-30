@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Society Events &amp; Building Staff — SDMS</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<div id="appShell"></div>
+<script src="../assets/js/sdms-store.js"></script>
+<script src="../assets/js/ui.js"></script>
+<script>
+  (function () {
+    const shell = SDMSUI.mountShell({
+      title: 'Society Events & Building Staff',
+      subtitle: 'Community calendar and building support staff directory.',
+      activePage: 'events',
+      role: 'user'
+    });
+    if (!shell) return;
+
+    const { events, staff } = SDMSStore.getResidentEventsAndStaff();
+    const { esc } = SDMSUI;
+
+    shell.content.innerHTML = `
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Society Events Calendar</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Event Name</th><th>Society</th><th>Date</th></tr></thead>
+              <tbody>
+                ${events.map(ev => `
+                  <tr>
+                    <td><strong>${esc(ev.event_name)}</strong></td>
+                    <td>${esc(ev.society_name)}</td>
+                    <td><span class="badge badge-neutral">${esc(ev.event_date)}</span></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><span class="card-title">Building Support Staff</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Name</th><th>Role</th><th>Building</th></tr></thead>
+              <tbody>
+                ${staff.map(st => `
+                  <tr>
+                    <td><strong>${esc(st.name)}</strong></td>
+                    <td><span class="badge badge-neutral">${esc(st.role)}</span></td>
+                    <td>${esc(st.building_name + ' (' + st.society_name + ')')}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    `;
+  })();
+</script>
+</body>
+</html>
